@@ -100,7 +100,7 @@
         </div>
       </div>
 
-      <!-- MENÚ MÓVIL DESPLEGABLE (TODOS LOS ENLACES FUNCIONALES) -->
+      <!-- MENÚ MÓVIL DESPLEGABLE -->
       <div id="mobileMenu" class="hidden md:hidden border-t border-brand-900/80 py-4 space-y-2">
         <a href="{% url 'index' %}" class="block px-3 py-2 rounded-lg text-base font-medium text-gray-200 hover:bg-brand-900 hover:text-amber-400">Inicio</a>
         <a href="{% url 'index' %}#mapa" class="block px-3 py-2 rounded-lg text-base font-medium text-gray-200 hover:bg-brand-900 hover:text-amber-400">Mapa de Ofertas</a>
@@ -156,15 +156,19 @@
 
   <!-- ==================== BOTÓN VOLVER ATRÁS GLOBAL ==================== -->
   {% block back_button %}
-  <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
-    <button type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{% url 'index' %}'; }"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-blue-700 bg-white hover:bg-blue-50 border border-gray-200 px-3 py-1.5 rounded-lg shadow-xs transition">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-      </svg>
-      Atrás
-    </button>
-  </div>
+    {% with url_actual=request.resolver_match.url_name %}
+      {% if url_actual != 'index' and url_actual != 'login' and url_actual != 'register' and url_actual != 'forgot_password' and url_actual != 'home_estudiante' and url_actual != 'home_empresa' and url_actual != 'home_admin' %}
+      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+        <button type="button" onclick="volverAtrasSeguro()"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-500 hover:text-blue-700 bg-white hover:bg-blue-50 border border-gray-200 px-3 py-1.5 rounded-lg shadow-2xs transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+          Atrás
+        </button>
+      </div>
+      {% endif %}
+    {% endwith %}
   {% endblock %}
 
   <!-- ==================== CONTENIDO PRINCIPAL HEREDABLE ==================== -->
@@ -405,7 +409,36 @@
   <script src="{% static 'js/notificaciones.js' %}"></script>
   <script src="{% static 'js/main.js' %}"></script>
   <script>
-    // Respaldo garantizado para menú móvil si main.js no lo vincula
+    // Navegación segura hacia atrás dentro del sitio
+    function volverAtrasSeguro() {
+      const ref = document.referrer;
+      const mismoSitio = ref && ref.startsWith(window.location.origin);
+      const vieneDeAuth = ref && (ref.includes('/login') || ref.includes('/registro'));
+
+      if (mismoSitio && !vieneDeAuth && window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+
+      {% if request.session.user_rol == 'estudiante' %}
+        window.location.href = "{% url 'home_estudiante' %}";
+      {% elif request.session.user_rol == 'empresa' %}
+        window.location.href = "{% url 'home_empresa' %}";
+      {% elif request.session.user_rol == 'admin' %}
+        window.location.href = "{% url 'home_admin' %}";
+      {% else %}
+        window.location.href = "{% url 'index' %}";
+      {% endif %}
+    }
+
+    // Evitar restauración desde caché del navegador (bfcache) al usar flechas Atrás/Adelante
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
+    // Menú móvil
     document.addEventListener('DOMContentLoaded', function() {
       const mobileBtn = document.getElementById('mobileMenuBtn');
       const mobileMenu = document.getElementById('mobileMenu');
@@ -421,6 +454,21 @@
         });
       }
     });
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
 
     function toggleProbot() {
       const box = document.getElementById('probotChatBox');
@@ -447,12 +495,14 @@
       messagesContainer.appendChild(botDiv);
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
+      const csrfToken = getCookie('csrftoken') || '{{ csrf_token }}';
+
       try {
         const response = await fetch('/probot-ia/', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': '{{ csrf_token }}'
+            'X-CSRFToken': csrfToken
           },
           body: JSON.stringify({ mensaje: msg })
         });

@@ -22,6 +22,7 @@ import unicodedata
 import base64
 from io import BytesIO
 from PIL import Image
+from django.views.decorators.cache import never_cache
 # ==========================================
 
 
@@ -379,6 +380,7 @@ def index(request):
         'ofertas_destacadas': lista_ofertas[:6]
     }
     return render(request, 'index.html', context)
+
 def dashboard_view(request):
     rol = request.session.get('user_rol')
     if rol == 'estudiante':
@@ -394,6 +396,7 @@ def dashboard_view(request):
 # ==========================================
 # AUTENTICACIÓN Y REGISTRO
 # ==========================================
+@never_cache
 def register_view(request):
     if request.method == 'POST':
         email = request.POST.get('email').strip()
@@ -448,6 +451,7 @@ def register_view(request):
     return render(request, 'register.html')
 
 
+@never_cache
 def login_view(request):
     if request.session.get('user_id'):
         rol = request.session.get('user_rol')
@@ -501,7 +505,7 @@ def login_view(request):
 
 
 # --- NUEVAS VISTAS: AGREGAR AL FINAL DE views.py ---
-
+@never_cache
 def forgot_password_view(request):
     """Vista para solicitar el restablecimiento de contraseña"""
     if request.method == 'POST':
@@ -532,7 +536,7 @@ def solicitar_cambio_password(request):
     rol = request.session.get('user_rol')
     if rol == 'empresa': return redirect('perfil_empresa')
     return redirect('perfil_estudiante')
-
+@never_cache
 def logout_view(request):
     request.session.flush()
     messages.info(request, "Has cerrado sesión correctamente.")
@@ -542,7 +546,7 @@ def logout_view(request):
 # ==========================================
 # VISTAS DE ESTUDIANTE
 # ==========================================
-
+@never_cache
 def home_estudiante(request):
     if request.session.get('user_rol') != 'estudiante':
         return redirect('login')
@@ -989,7 +993,7 @@ def ver_perfil_empresa_publico(request, empresa_id):
 # ==========================================
 # VISTAS DE EMPRESA
 # ==========================================
-
+@never_cache
 def home_empresa(request):
     if request.session.get('user_rol') != 'empresa':
         return redirect('login')
@@ -1234,7 +1238,7 @@ def ver_perfil_estudiante(request, estudiante_id):
 # ==========================================
 # VISTAS DE ADMINISTRADOR
 # ==========================================
-
+@never_cache
 def home_admin(request):
     if request.session.get('user_rol') != 'admin':
         return redirect('login')
