@@ -10,7 +10,9 @@ Plataforma web de vinculación laboral y geolocalización de prácticas profesio
 
 **Entorno en producción:** [https://practicaspro.onrender.com](https://practicaspro.onrender.com)
 
----
+**Integrantes: Catalina Zarate** 
+---**Tomas pozo**
+---**Nicolas Pozo**
 
 ## Vista General
 
